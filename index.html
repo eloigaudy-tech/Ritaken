@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Ricochet, un casse-briques difficile à jouer dans le navigateur.">
+<title>Ricochet</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;700&family=Share+Tech+Mono&display=swap">
+<style>
+[hidden]{display:none!important}
+html{color-scheme:light}
+body{margin:0}
+/* Layout: plan d'architecte. Cartouche de score en haut, planche de jeu au centre, commandes dessous. */
+:root {
+  --display: "Saira Condensed", "Arial Narrow", Impact, sans-serif;
+  --mono: "Share Tech Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --bg: #e8eef4;
+  --ink: #0f3a5f;
+  --paper: #f6f9fc;
+  --grid: #c3d3e2;
+  --muted: #4e6a82;
+  --accent: #e8590c;
+  --accent-fg: #ffffff;
+  --danger: #c62828;
+  --good: #1b7f3b;
+  --veil: rgba(246, 249, 252, 0.88);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #07182a;
+    --ink: #bfe0ff;
+    --paper: #0b2a45;
+    --grid: #16406a;
+    --muted: #86a7c4;
+    --accent: #ff8a3d;
+    --accent-fg: #1d0b00;
+    --danger: #ff5a52;
+    --good: #5fd38d;
+    --veil: rgba(11, 42, 69, 0.88);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #07182a;
+  --ink: #bfe0ff;
+  --paper: #0b2a45;
+  --grid: #16406a;
+  --muted: #86a7c4;
+  --accent: #ff8a3d;
+  --accent-fg: #1d0b00;
+  --danger: #ff5a52;
+  --good: #5fd38d;
+  --veil: rgba(11, 42, 69, 0.88);
+  color-scheme: dark;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font: 400 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  padding-block: 1.5rem 2rem;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.app {
+  max-width: 480px;
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.head-row { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
+h1 {
+  margin: 0;
+  font: 700 clamp(2.4rem, 11vw, 3.4rem)/1 var(--display);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.plan {
+  font: 600 0.85rem/1 var(--display);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.sub { margin: 0.35rem 0 0; color: var(--muted); max-width: 46ch; }
+
+.cartouche {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border: 2px solid var(--ink);
+}
+.cartouche > div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+  padding: 0.45rem 0.6rem;
+  border-left: 2px solid var(--ink);
+}
+.cartouche > div:first-child { border-left: 0; }
+.lab { font: 600 0.7rem/1 var(--display); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+.val { font: 400 clamp(1.1rem, 5.2vw, 1.5rem)/1.15 var(--mono); font-variant-numeric: tabular-nums; }
+.pips { display: flex; gap: 0.3rem; align-items: center; min-height: 1.7rem; }
+.pips i { width: 0.95rem; height: 0.95rem; border-radius: 50%; background: var(--accent); border: 2px solid var(--ink); display: block; }
+
+.stage { position: relative; width: 100%; border: 2px solid var(--ink); background: var(--paper); }
+canvas { display: block; width: 100%; aspect-ratio: 4 / 5; touch-action: none; }
+.ovl {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 1rem;
+  background: var(--veil);
+  text-align: center;
+}
+.ovl h2 {
+  margin: 0;
+  font: 700 clamp(1.8rem, 8vw, 2.4rem)/1 var(--display);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.ovl p { margin: 0; font-family: var(--mono); color: var(--muted); }
+
+.btn {
+  font: 600 1rem/1 var(--display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 0.7rem 1.1rem;
+  min-height: 44px;
+  border: 2px solid var(--ink);
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.row { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.toast { margin: 0; min-height: 1.5em; font: 400 0.95rem/1.5 var(--mono); }
+.toast.good { color: var(--good); }
+.toast.bad { color: var(--danger); }
+.hint { margin: 0; color: var(--muted); font-size: 0.85rem; max-width: 60ch; }
+</style>
+
+</head>
+<body>
+<main class="app">
+  <header>
+    <div class="head-row">
+      <h1>Ricochet</h1>
+      <span class="plan" id="plan">Plan n° 1</span>
+    </div>
+    <p class="sub">Démolis le mur à coups de balle. Évite les pointes rouges, elles détruisent la bille.</p>
+  </header>
+
+  <div class="cartouche" role="group" aria-label="Tableau de bord">
+    <div><span class="lab">Score</span><span class="val" id="score">00000</span></div>
+    <div><span class="lab">Record</span><span class="val" id="best">00000</span></div>
+    <div><span class="lab">Niveau</span><span class="val" id="level">1</span></div>
+    <div><span class="lab">Billes</span><span class="pips" id="pips" role="img" aria-label="3 billes"></span></div>
+  </div>
+
+  <div class="stage">
+    <canvas id="cv" role="img" aria-label="Zone de jeu du casse-briques"></canvas>
+    <div class="ovl" id="ovl" hidden>
+      <h2 id="ovlTitle"></h2>
+      <p id="ovlText"></p>
+      <button type="button" class="btn primary" id="ovlBtn">Jouer</button>
+    </div>
+  </div>
+
+  <div class="row">
+    <button type="button" class="btn" id="pauseBtn">Pause</button>
+    <button type="button" class="btn" id="newBtn">Nouvelle partie</button>
+  </div>
+
+  <p class="toast" id="toast" aria-live="polite"></p>
+
+  <p class="hint">Souris ou doigt : déplace la raquette, clic ou toucher pour lancer la balle. Clavier : flèches ou Q et D, espace pour lancer ou mettre en pause. Les briques hachurées résistent à plusieurs coups. Les briques rouges à pointes détruisent la bille au contact, certaines glissent d'un côté à l'autre. À chaque plan la balle accélère et la raquette rétrécit. Chaque brique détruite a 25 % de chances de lâcher une capsule : les capsules + sont des bonus à attraper avec la raquette (G raquette large, L balle lente, M multi-balles, S balle puissante qui détruit n'importe quelle brique en un seul coup, pointes comprises, V vie en plus), les capsules − sont des malus à éviter (P raquette courte, R balle rapide, I commandes inversées, F balle fantôme qui devient presque invisible au milieu du terrain, U raquette qui rétrécit peu à peu). Les effets durent 12 secondes (sauf multi-balles et vie en plus). Avec plusieurs balles, une pointe ou le bas du terrain ne détruit que la balle touchée : tu perds une vie quand la dernière disparaît.</p>
+</main>
+
+<script src="script.js"></script>
+</body>
+</html>
